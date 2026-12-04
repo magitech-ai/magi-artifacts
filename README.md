@@ -44,7 +44,7 @@ agentplugins install magitech-ai/magi-artifacts                    # expected by
 
 `npx skills` was executed successfully against this repository. No `agentplugins` CLI was available locally, so that path is claimed only as canonical-layout compatibility, not as a verified install. Our CLI adds checksum verification and deterministic promotion on top of the same layout.
 
-Install refuses to overwrite destination files whose contents differ from the release — including symlinks or directories where a file is expected — and checks every copy target before writing anything. Reinstalls of identical files remain idempotent. If the target also owns canonical sources, for example an agents-home that hosts `plugins/magi-core/plugin.json` for its own release planner, install into a dedicated subdirectory instead of the home root.
+Install refuses to overwrite destination files whose contents differ from the release — including symlinks or directories where a file is expected — and checks every copy target before writing anything. It also rejects symlinked parent directories inside the target, so no file can be written outside it. Reinstalls of identical files remain idempotent. If the target also owns canonical sources, for example an agents-home that hosts `plugins/magi-core/plugin.json` for its own release planner, install into a dedicated subdirectory instead of the home root.
 
 ## CLI
 

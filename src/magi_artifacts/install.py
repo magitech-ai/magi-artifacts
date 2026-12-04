@@ -61,6 +61,23 @@ def _destination_conflicts(source: Path, destination: Path) -> tuple[str, ...]:
     return tuple(problems)
 
 
+def _symlinked_parents(target: Path, destination: Path) -> tuple[str, ...]:
+    """Reject symlinks anywhere between the target root and a copy destination.
+
+    Otherwise ``copytree`` follows them and writes outside the declared target,
+    even when no conflicting file exists at the destination yet.
+    """
+    problems: list[str] = []
+    current = target
+    for part in destination.relative_to(target).parts:
+        current = current / part
+        if current.is_symlink():
+            problems.append(
+                f"destination parent is a symlink: {current.relative_to(target).as_posix()}"
+            )
+    return tuple(problems)
+
+
 def verify_checksums(dist: Path) -> tuple[str, ...]:
     """Verify every release file, and reject files that have no checksum entry."""
     checksum_file = dist / "checksums.txt"
@@ -165,6 +182,7 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
 
     conflicts: list[str] = []
     for source, destination in copies:
+        conflicts.extend(_symlinked_parents(target, destination))
         conflicts.extend(_destination_conflicts(source, destination))
     if conflicts:
         raise InstallError("; ".join(sorted(set(conflicts))))

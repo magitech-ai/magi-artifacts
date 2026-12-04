@@ -20,6 +20,7 @@ Per the workspace law, every new regression suite was checked by deliberately br
 | `test_release_archive.py` — deterministic archive | Build the release ZIP twice from the same tree | Byte-identical output, fixed timestamps |
 | `test_install.py` — destination conflicts | Plant a different `plugin.json`, a directory, or a symlink in the target | `InstallError: destination conflict`; existing content untouched, no marker written |
 | `test_install.py` — conflict atomicity | Conflict only in the skill destination | Install aborts before copying the plugin too |
+| `test_install.py` — symlinked parents | Symlink `plugins/`, `plugins/magi-core/`, `skills/` or a skill dir inside the target | `destination parent is a symlink`; nothing written outside the target |
 | `test_gate_scripts.py` — coverage floor | Set `--cov-fail-under=99` in a temp config | Gate prints `FAIL: coverage gate — coverage gate 99% is below the 100% floor` and exits 1 |
 | `test_gate_scripts.py` — `.env` gate | Report every path as ignored | An unignored `.env` would pass |
 | `test_template_surface.py` — env ignore rule | Remove `.env` from a temp `.gitignore` | Gate reports the secret file as NOT ignored |
