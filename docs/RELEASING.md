@@ -26,7 +26,7 @@ The publish workflow uses OIDC, so no token is stored in the repository. On PyPI
 - Workflow: `publish.yml`
 - Environment: `pypi`
 
-The `pypi` environment **must exist with required reviewers** before publishing: the workflow declares `environment: pypi`, and GitHub otherwise creates it unprotected on first use, allowing an unreviewed release to reach PyPI immediately. This repo's environment is configured with `IAmNo1Special` as a required reviewer. Verify with `gh api repos/magitech-ai/magi-artifacts/environments/pypi`. Publishing a GitHub release then pauses for that approval. The publish job also checks that the release tag matches `[project].version`, and `make_release_archive.py` enforces the same match locally. Do not add a token secret; OIDC is used instead.
+The `pypi` environment **must exist with required reviewers and admin bypass disabled** before publishing: the workflow declares `environment: pypi`, and GitHub otherwise creates it unprotected on first use, allowing an unreviewed release to reach PyPI immediately. This repo's environment is configured with `IAmNo1Special` as a required reviewer and `can_admins_bypass=false`. Verify with `gh api repos/magitech-ai/magi-artifacts/environments/pypi`. Publishing a GitHub release then pauses for that approval. The publish job also checks that the release tag matches `[project].version` — passing the tag via an environment variable, never inline, so a crafted tag cannot alter the shell test — and `make_release_archive.py` enforces the same match locally. Do not add a token secret; OIDC is used instead.
 
 ## Integrity
 
