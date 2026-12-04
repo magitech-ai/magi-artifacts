@@ -339,6 +339,27 @@ def test_install_refuses_directory_where_file_is_expected(repo: Path, tmp_path: 
         install(dist, target)
 
 
+@pytest.mark.parametrize(
+    "relative",
+    ["plugins", "plugins/magi-core", "skills", "skills/artifact-promotion"],
+)
+def test_symlinked_parent_directory_is_rejected(repo: Path, tmp_path: Path, relative: str) -> None:
+    dist = make_dist(repo, tmp_path)
+    target = tmp_path / "home"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    link = target / relative
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(InstallError, match="destination parent is a symlink"):
+        install(dist, target)
+
+    assert not list(outside.iterdir())
+    assert not (target / ".magi-artifacts-installed.json").exists()
+
+
 def test_skill_conflict_prevents_any_copy(repo: Path, tmp_path: Path) -> None:
     dist = make_dist(repo, tmp_path)
     target = tmp_path / "home"
