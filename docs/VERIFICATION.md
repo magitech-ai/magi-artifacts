@@ -11,6 +11,10 @@ Per the workspace law, every new regression suite was checked by deliberately br
 | `test_install.py` — checksums verified before copy | Make `verify_checksums` always return clean | A tampered release would install silently |
 | `test_install.py` — no unlisted release files | Add a file to `dist/plugins/magi-core/` that has no `checksums.txt` entry | `verify_checksums` reports `unlisted release file` and install aborts |
 | `test_install.py` — paths stay inside the release | Set `plugin_path` to `../outside` in the install map | `InstallError: unsafe plugin path`; nothing is copied outside `dist` |
+| `test_install.py` — symlinks cannot smuggle files | Symlink a directory and a file inside `dist` to an external payload | `unsafe release entry` for each link; install aborts before copy |
+| `test_install.py` — symlinked `checksums.txt` rejected | Replace `checksums.txt` with a symlink to an external file | `unsafe release entry: checksums.txt` |
+| `test_install.py` — normalized checksum paths | Prefix checksum paths with `./` | Verification still clean; no false `unlisted release file` findings |
+| `test_install.py` — source/target overlap | Install with `--target dist` and with a target inside `dist` | `InstallError: target overlaps the release directory` |
 | `test_gate_scripts.py` — coverage floor | Set `--cov-fail-under=99` in a temp config | Gate prints `FAIL: coverage gate — coverage gate 99% is below the 100% floor` and exits 1 |
 | `test_gate_scripts.py` — `.env` gate | Report every path as ignored | An unignored `.env` would pass |
 | `test_template_surface.py` — env ignore rule | Remove `.env` from a temp `.gitignore` | Gate reports the secret file as NOT ignored |

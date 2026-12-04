@@ -32,12 +32,18 @@ def _safe_relative(root: Path, value: str, label: str) -> Path:
     path = Path(value)
     if path.is_absolute() or ".." in path.parts:
         raise InstallError(f"unsafe {label}: {value}")
+    resolved_root = root.resolve()
+    resolved = (root / path).resolve()
+    if resolved != resolved_root and resolved_root not in resolved.parents:
+        raise InstallError(f"{label} escapes the release tree: {value}")
     return root / path
 
 
 def verify_checksums(dist: Path) -> tuple[str, ...]:
     """Verify every release file, and reject files that have no checksum entry."""
     checksum_file = dist / "checksums.txt"
+    if checksum_file.is_symlink():
+        return ("unsafe release entry: checksums.txt",)
     if not checksum_file.is_file():
         return ("missing checksums.txt",)
     problems: list[str] = []
@@ -53,18 +59,24 @@ def verify_checksums(dist: Path) -> tuple[str, ...]:
         if path.is_absolute() or ".." in path.parts:
             problems.append(f"unsafe checksum path: {relative}")
             continue
-        listed.add(relative)
+        listed.add(path.as_posix())
         candidate = dist / path
         if not candidate.is_file():
             problems.append(f"missing release file: {relative}")
         elif sha256_bytes(candidate.read_bytes()) != digest:
             problems.append(f"checksum mismatch: {relative}")
 
-    for path in sorted(path for path in dist.rglob("*") if path.is_file()):
+    for path in sorted(dist.rglob("*")):
         relative = path.relative_to(dist).as_posix()
-        if relative in IGNORED_RELEASE_FILES or relative in listed:
+        if relative in IGNORED_RELEASE_FILES:
             continue
-        problems.append(f"unlisted release file: {relative}")
+        if path.is_symlink():
+            problems.append(f"unsafe release entry: {relative}")
+            continue
+        if not path.is_file():
+            continue
+        if relative not in listed:
+            problems.append(f"unlisted release file: {relative}")
     return tuple(problems)
 
 
@@ -89,6 +101,14 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
         if not entries:
             raise InstallError(f"unknown plugin: {plugin}")
 
+    resolved_dist = dist.resolve()
+    resolved_target = target.resolve()
+    if (
+        resolved_target == resolved_dist
+        or resolved_dist in resolved_target.parents
+        or resolved_target in resolved_dist.parents
+    ):
+        raise InstallError("target overlaps the release directory")
     target.mkdir(parents=True, exist_ok=True)
     installed_plugins: list[str] = []
     installed_skills: list[str] = []
@@ -102,7 +122,7 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
         source = _safe_relative(dist, plugin_path, "plugin path")
         if not source.is_dir():
             raise InstallError(f"missing plugin directory: {plugin_path}")
-        shutil.copytree(source, target / "plugins" / artifact_id, dirs_exist_ok=True)
+        shutil.copytree(source, target / "plugins" / artifact_id, dirs_exist_ok=True, symlinks=True)
         installed_plugins.append(artifact_id)
 
         skills = entry.get("skills", [])
@@ -114,7 +134,9 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
             skill_source = _safe_relative(source / "skills", skill, "skill name")
             if not skill_source.is_dir():
                 raise InstallError(f"missing skill directory: {skill}")
-            shutil.copytree(skill_source, target / "skills" / skill, dirs_exist_ok=True)
+            shutil.copytree(
+                skill_source, target / "skills" / skill, dirs_exist_ok=True, symlinks=True
+            )
             installed_skills.append(skill)
 
     checksums = dist / "checksums.txt"

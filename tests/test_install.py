@@ -191,3 +191,72 @@ def test_install_rejects_traversal(
     refresh_checksums(dist)
     with pytest.raises(InstallError, match=expected):
         install(dist, tmp_path / "home")
+
+
+@pytest.mark.parametrize(
+    "relative,target_is_directory",
+    [
+        ("evil-link", True),
+        ("plugins/magi-core/evil-link", True),
+        ("plugins/magi-core/skills/artifact-promotion/evil-link", True),
+        ("plugins/magi-core/evil-file", False),
+    ],
+)
+def test_symlink_release_entries_rejected(
+    repo: Path, tmp_path: Path, relative: str, target_is_directory: bool
+) -> None:
+    dist = make_dist(repo, tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    payload = outside / ("payload.txt" if target_is_directory else "payload.bin")
+    payload.write_text("untrusted payload\n", encoding="utf-8")
+
+    link = dist / relative
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(
+        payload if not target_is_directory else outside, target_is_directory=target_is_directory
+    )
+
+    assert verify_checksums(dist) == (f"unsafe release entry: {relative}",)
+    with pytest.raises(InstallError, match="unsafe release entry"):
+        install(dist, tmp_path / "home")
+
+
+def test_symlinked_checksums_file_rejected(repo: Path, tmp_path: Path) -> None:
+    dist = make_dist(repo, tmp_path)
+    external = tmp_path / "external-checksums.txt"
+    external.write_text((dist / "checksums.txt").read_text(), encoding="utf-8")
+    (dist / "checksums.txt").unlink()
+    (dist / "checksums.txt").symlink_to(external)
+    assert verify_checksums(dist) == ("unsafe release entry: checksums.txt",)
+
+
+def test_normalized_checksum_paths_are_not_flagged(repo: Path, tmp_path: Path) -> None:
+    dist = make_dist(repo, tmp_path)
+    checksums = dist / "checksums.txt"
+    lines = []
+    for line in checksums.read_text().splitlines():
+        digest, relative = line.split("  ", 1)
+        lines.append(f"{digest}  ./{relative}")
+    checksums.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert verify_checksums(dist) == ()
+
+
+@pytest.mark.parametrize("target", ["same", "nested"])
+def test_install_rejects_overlapping_target(repo: Path, tmp_path: Path, target: str) -> None:
+    dist = make_dist(repo, tmp_path)
+    destination = dist if target == "same" else dist / "nested"
+    with pytest.raises(InstallError, match="target overlaps"):
+        install(dist, destination)
+
+
+def test_safe_relative_resolves_intermediate_symlink(tmp_path: Path) -> None:
+    from magi_artifacts.install import _safe_relative
+
+    root = tmp_path / "dist"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (root / "link").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(InstallError, match="escapes the release tree"):
+        _safe_relative(root, "link/payload.txt", "plugin path")
