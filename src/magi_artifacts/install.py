@@ -39,6 +39,28 @@ def _safe_relative(root: Path, value: str, label: str) -> Path:
     return root / path
 
 
+def _destination_conflicts(source: Path, destination: Path) -> tuple[str, ...]:
+    """Refuse to overwrite files the target already owns with different content.
+
+    Identical files are allowed so reinstalls remain idempotent. This protects
+    hand-maintained canonical sources in a consuming agents-home from being
+    silently replaced by generated release copies.
+    """
+    problems: list[str] = []
+    for path in sorted(source.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(source).as_posix()
+        existing = destination / relative
+        if (
+            existing.is_symlink()
+            or (existing.exists() and not existing.is_file())
+            or (existing.is_file() and existing.read_bytes() != path.read_bytes())
+        ):
+            problems.append(f"destination conflict: {relative}")
+    return tuple(problems)
+
+
 def verify_checksums(dist: Path) -> tuple[str, ...]:
     """Verify every release file, and reject files that have no checksum entry."""
     checksum_file = dist / "checksums.txt"
@@ -115,6 +137,7 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
     target.mkdir(parents=True, exist_ok=True)
     installed_plugins: list[str] = []
     installed_skills: list[str] = []
+    copies: list[tuple[Path, Path]] = []
     for entry in entries:
         artifact_id = entry.get("id")
         plugin_path = entry.get("plugin_path")
@@ -125,12 +148,7 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
         source = _safe_relative(dist, plugin_path, "plugin path")
         if not source.is_dir():
             raise InstallError(f"missing plugin directory: {plugin_path}")
-        try:
-            shutil.copytree(
-                source, target / "plugins" / artifact_id, dirs_exist_ok=True, symlinks=True
-            )
-        except shutil.Error as exc:
-            raise InstallError(f"copy failed: {exc}") from exc
+        copies.append((source, target / "plugins" / artifact_id))
         installed_plugins.append(artifact_id)
 
         skills = entry.get("skills", [])
@@ -142,13 +160,20 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
             skill_source = _safe_relative(source / "skills", skill, "skill name")
             if not skill_source.is_dir():
                 raise InstallError(f"missing skill directory: {skill}")
-            try:
-                shutil.copytree(
-                    skill_source, target / "skills" / skill, dirs_exist_ok=True, symlinks=True
-                )
-            except shutil.Error as exc:
-                raise InstallError(f"copy failed: {exc}") from exc
+            copies.append((skill_source, target / "skills" / skill))
             installed_skills.append(skill)
+
+    conflicts: list[str] = []
+    for source, destination in copies:
+        conflicts.extend(_destination_conflicts(source, destination))
+    if conflicts:
+        raise InstallError("; ".join(sorted(set(conflicts))))
+
+    for source, destination in copies:
+        try:
+            shutil.copytree(source, destination, dirs_exist_ok=True, symlinks=True)
+        except shutil.Error as exc:
+            raise InstallError(f"copy failed: {exc}") from exc
 
     checksums = dist / "checksums.txt"
     marker = {

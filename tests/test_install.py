@@ -312,3 +312,55 @@ def test_skill_copy_error_is_wrapped(
     monkeypatch.setattr(installer.shutil, "copytree", fail_only_skill_copy)
     with pytest.raises(InstallError, match="copy failed"):
         install(dist, tmp_path / "home")
+
+
+def test_install_refuses_to_overwrite_conflicting_file(repo: Path, tmp_path: Path) -> None:
+    dist = make_dist(repo, tmp_path)
+    target = tmp_path / "home"
+    canonical = target / "plugins" / "magi-core" / "plugin.json"
+    canonical.parent.mkdir(parents=True)
+    canonical.write_text("hand-maintained canonical source\n", encoding="utf-8")
+
+    with pytest.raises(InstallError, match="destination conflict"):
+        install(dist, target)
+
+    assert canonical.read_text() == "hand-maintained canonical source\n"
+    assert not (target / ".magi-artifacts-installed.json").exists()
+    assert not (target / "skills" / "artifact-promotion").exists()
+
+
+def test_install_refuses_directory_where_file_is_expected(repo: Path, tmp_path: Path) -> None:
+    dist = make_dist(repo, tmp_path)
+    target = tmp_path / "home"
+    blocker = target / "plugins" / "magi-core" / "plugin.json"
+    blocker.mkdir(parents=True)
+
+    with pytest.raises(InstallError, match="destination conflict"):
+        install(dist, target)
+
+
+def test_skill_conflict_prevents_any_copy(repo: Path, tmp_path: Path) -> None:
+    dist = make_dist(repo, tmp_path)
+    target = tmp_path / "home"
+    blocker = target / "skills" / "artifact-promotion" / "SKILL.md"
+    blocker.parent.mkdir(parents=True)
+    blocker.write_text("locally authored skill\n", encoding="utf-8")
+
+    with pytest.raises(InstallError, match="destination conflict"):
+        install(dist, target)
+
+    assert not (target / "plugins" / "magi-core" / "plugin.json").exists()
+    assert blocker.read_text() == "locally authored skill\n"
+
+
+def test_install_refuses_symlinked_destination(repo: Path, tmp_path: Path) -> None:
+    dist = make_dist(repo, tmp_path)
+    target = tmp_path / "home"
+    outside = tmp_path / "outside.txt"
+    outside.write_text("attacker content\n", encoding="utf-8")
+    blocker = target / "plugins" / "magi-core" / "plugin.json"
+    blocker.parent.mkdir(parents=True)
+    blocker.symlink_to(outside)
+
+    with pytest.raises(InstallError, match="destination conflict"):
+        install(dist, target)

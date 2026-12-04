@@ -59,6 +59,6 @@ def test_cli_rejects_bad_arguments(
 
 def test_cli_success(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     script = load_script()
-    monkeypatch.setattr(sys, "argv", ["make_release_archive.py", "v0.1.0", str(tmp_path / "x.zip")])
+    monkeypatch.setattr(sys, "argv", ["make_release_archive.py", "v0.1.1", str(tmp_path / "x.zip")])
     assert script.main() == 0
     assert (tmp_path / "x.zip").is_file()
