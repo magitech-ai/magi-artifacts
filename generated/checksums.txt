@@ -1,0 +1,4 @@
+70835d5154177627c1c79457c93c77375c3b009f844752e513542a4d9c91d670  adapters/install-map.json
+c1eeee96ab8ff95850f365d040d71fb618e3e31d1ea8c840a0c630640f4fb34e  plugins/magi-core/io.github.magitech-ai/catalog.json
+c92495bc21ee04c6def592f97e7516946881011730d172cfd8f705bae4ce24f4  plugins/magi-core/plugin.json
+ce99f2b57802f5ddce2c2fbb6f580933aee81baff1b57f4ea1723c60b0f9ebe0  plugins/magi-core/skills/artifact-promotion/SKILL.md

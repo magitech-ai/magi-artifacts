@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "magi-core",
+  "description": "Core public Magitech artifacts: promotion workflow for agents-home and release CLI guidance.",
+  "author": {
+    "name": "Magitech",
+    "url": "https://github.com/magitech-ai"
+  },
+  "homepage": "https://github.com/magitech-ai/magi-artifacts",
+  "repository": "https://github.com/magitech-ai/magi-artifacts",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agents-home",
+    "artifacts",
+    "promotion"
+  ]
+}

@@ -1,0 +1,55 @@
+[project]
+name = "magi-artifacts"
+version = "0.1.0"
+description = "Canonical public Magitech artifacts: agents-home template, OKF catalog, deterministic releases, installer."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+authors = [{ name = "Magitech", email = "opensource@magitech.ai" }]
+keywords = ["agents", "okf", "agent-plugins", "template", "release"]
+dependencies = [
+    "jsonschema>=4.23",
+    "pyyaml>=6.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/magitech-ai/magi-artifacts"
+Repository = "https://github.com/magitech-ai/magi-artifacts"
+Issues = "https://github.com/magitech-ai/magi-artifacts/issues"
+
+[project.scripts]
+magi-artifacts = "magi_artifacts.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/magi_artifacts"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/magi_artifacts",
+    "knowledge",
+    "plugins",
+    "schemas",
+    "scripts",
+    "docs",
+    "tests",
+    "AGENTS.md",
+    "GLOSSARY.md",
+    "README.md",
+    "pyproject.toml",
+    "ruff.toml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+]
+
+[tool.pytest.ini_options]
+addopts = "--cov=magi_artifacts --cov-fail-under=100 --cov-report=term-missing"
+testpaths = ["tests"]

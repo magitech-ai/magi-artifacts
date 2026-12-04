@@ -1,0 +1,33 @@
+# Credentials and local environment: ALWAYS ignored, everywhere (workspace law).
+.env
+.env.*
+!.env.example
+*.env
+!*.env.example
+
+# Secrets and local-only overrides
+reminders.local.toml
+*.local.toml
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Release scratch (generated outputs are committed under generated/)
+.tmp/
