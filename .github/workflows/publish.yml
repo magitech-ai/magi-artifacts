@@ -13,11 +13,16 @@ jobs:
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+      - name: Verify release tag matches project version
+        run: |
+          version=$(uv run --no-project python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          test "${{ github.event.release.tag_name }}" = "v${version}"
       - run: uv build
       - uses: pypa/gh-action-pypi-publish@release/v1

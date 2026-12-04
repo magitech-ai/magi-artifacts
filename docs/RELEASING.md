@@ -15,7 +15,7 @@ Releases are promotions of a state already proven in `agents-home` or a consumin
    ```
 5. Publishing the GitHub release triggers `.github/workflows/publish.yml`, which builds with `uv build` and uploads to PyPI via trusted publishing.
 
-The checksums cover every file in `generated/`. Consumers verify them with `magi-artifacts install`; external installers use the same tree without verification.
+The checksums cover every release artifact file in `generated/` (not `checksums.txt` itself). Consumers verify them with `magi-artifacts install`; external installers use the same tree without verification.
 
 ## PyPI trusted publisher setup (one time)
 
@@ -26,7 +26,7 @@ The publish workflow uses OIDC, so no token is stored in the repository. On PyPI
 - Workflow: `publish.yml`
 - Environment: `pypi`
 
-Create the `pypi` environment in GitHub with any required reviewers before the first publish. Once configured, publishing a GitHub release is sufficient; do not add a token secret.
+The `pypi` environment **must exist with required reviewers** before publishing: the workflow declares `environment: pypi`, and GitHub otherwise creates it unprotected on first use, allowing an unreviewed release to reach PyPI immediately. This repo's environment is configured with `IAmNo1Special` as a required reviewer. Verify with `gh api repos/magitech-ai/magi-artifacts/environments/pypi`. Publishing a GitHub release then pauses for that approval. The publish job also checks that the release tag matches `[project].version`, and `make_release_archive.py` enforces the same match locally. Do not add a token secret; OIDC is used instead.
 
 ## Integrity
 

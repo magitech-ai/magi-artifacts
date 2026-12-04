@@ -38,12 +38,17 @@ def test_archive_contents(tmp_path: Path) -> None:
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         timestamps = {info.date_time for info in archive.infolist()}
+        systems = {info.create_system for info in archive.infolist()}
     assert "checksums.txt" in names
     assert "plugins/magi-core/plugin.json" in names
     assert timestamps == {(1980, 1, 1, 0, 0, 0)}
+    assert systems == {3}
 
 
-@pytest.mark.parametrize("argv,expected", [([], 2), (["0.1.0", "x.zip"], 2)])
+@pytest.mark.parametrize(
+    "argv,expected",
+    [([], 2), (["0.1.0", "x.zip"], 2), (["v9.9.9", "x.zip"], 2)],
+)
 def test_cli_rejects_bad_arguments(
     monkeypatch: pytest.MonkeyPatch, argv: list[str], expected: int
 ) -> None:

@@ -8,6 +8,7 @@ tests/test_release_archive.py asserts byte-identical output from two runs.
 from __future__ import annotations
 
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -23,6 +24,7 @@ def make_archive(generated: Path, out: Path) -> int:
             info = zipfile.ZipInfo(
                 path.relative_to(generated).as_posix(), date_time=FIXED_TIMESTAMP
             )
+            info.create_system = 3
             info.external_attr = 0o644 << 16
             archive.writestr(info, path.read_bytes())
     return len(files)
@@ -35,6 +37,10 @@ def main() -> int:
     version = sys.argv[1]
     if not version.startswith("v"):
         print("version must start with 'v'", file=sys.stderr)
+        return 2
+    project_version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    if version[1:] != project_version:
+        print(f"version {version} does not match pyproject {project_version}", file=sys.stderr)
         return 2
     count = make_archive(ROOT / "generated", Path(sys.argv[2]))
     print(f"wrote {count} files to {sys.argv[2]}")
