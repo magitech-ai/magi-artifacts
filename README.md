@@ -71,3 +71,4 @@ uv run python scripts/check_generated_fresh.py
 - `GLOSSARY.md` — vocabulary
 - `docs/adr/README.md` — decisions and their rationale
 - `knowledge/catalog/index.md` — the artifact catalog
+- `docs/RELEASING.md` — tagging, checksums and PyPI publishing
