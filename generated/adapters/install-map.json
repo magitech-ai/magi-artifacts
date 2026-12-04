@@ -1,0 +1,16 @@
+{
+  "artifacts": [
+    {
+      "id": "magi-core",
+      "install_target": "plugins",
+      "kind": "plugin",
+      "plugin_path": "plugins/magi-core",
+      "skills": [
+        "artifact-promotion"
+      ],
+      "version": "0.1.0"
+    }
+  ],
+  "checksums": "checksums.txt",
+  "generated_by": "magi-artifacts/0.1"
+}

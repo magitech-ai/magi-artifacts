@@ -1,0 +1,14 @@
+{
+  "artifact": "magi-core",
+  "catalog_version": "0.3",
+  "concepts": [
+    {
+      "id": "magi-core",
+      "path": "/artifacts/magi-core.md",
+      "sha256": "521bdf53379fe9a428d3e422cf0052bffeaa3ef6b476f2837710f279988b886a"
+    }
+  ],
+  "generated_by": "magi-artifacts/0.1",
+  "namespace": "io.github.magitech-ai",
+  "note": "Generated from the OKF catalog. Edit knowledge/catalog/ instead."
+}

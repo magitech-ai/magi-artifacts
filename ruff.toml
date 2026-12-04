@@ -1,0 +1,17 @@
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+# Vendored canonical validators are third-party source: linting them would mean
+# editing them, which breaks provenance. Their conformance is pinned in licenses/THIRD_PARTY.md.
+extend-exclude = ["scripts/vendor"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
