@@ -6,9 +6,11 @@ Per the workspace law, every new regression suite was checked by deliberately br
 |---|---|---|
 | `test_catalog.py` — required fields rejected | Replace `load_catalog` with a permissive stub | Assertion fails: a catalog missing `x-magi-*` fields would be accepted |
 | `test_planner.py` — byte-identical plans | Inject `time.time()` into the planner's JSON serializer | Two plans from the same input differ; determinism assertion fails |
-| `test_writer_freshness.py` / `check_generated_fresh.py` — content drift detected | Make `compare_trees` return no findings | Drift assertion fails; stale generated files would pass |
+| `test_gate_scripts.py` / `check_generated_fresh.py` — content drift detected | Make `compare_trees` return no findings | Drift assertion fails; stale generated files would pass |
 | `test_validation.py` — invalid plugin manifest rejected | Make `validate_plugin_manifest` always return clean | A schema-violating manifest would pass |
 | `test_install.py` — checksums verified before copy | Make `verify_checksums` always return clean | A tampered release would install silently |
+| `test_install.py` — no unlisted release files | Add a file to `dist/plugins/magi-core/` that has no `checksums.txt` entry | `verify_checksums` reports `unlisted release file` and install aborts |
+| `test_install.py` — paths stay inside the release | Set `plugin_path` to `../outside` in the install map | `InstallError: unsafe plugin path`; nothing is copied outside `dist` |
 | `test_gate_scripts.py` — coverage floor | Set `--cov-fail-under=99` in a temp config | Gate prints `FAIL: coverage gate — coverage gate 99% is below the 100% floor` and exits 1 |
 | `test_gate_scripts.py` — `.env` gate | Report every path as ignored | An unignored `.env` would pass |
 | `test_template_surface.py` — env ignore rule | Remove `.env` from a temp `.gitignore` | Gate reports the secret file as NOT ignored |
@@ -29,3 +31,13 @@ FAIL: coverage gate
 ```
 
 All mutants were reverted; the committed suite passes at 100% line coverage. No gate was lowered to obtain a green run.
+
+## External installer evidence
+
+The external-installer acceptance criterion was satisfied by executing:
+
+```text
+npx --yes skills@latest add magitech-ai/magi-artifacts --skill magi-artifacts
+```
+
+It installed `.agents/skills/magi-artifacts/` successfully. No `agentplugins` CLI was available locally (the `agentplugins` npm package does not exist), so compatibility with that client is asserted only from the canonical Agent Plugins layout and is explicitly marked unverified in README.md and D-002.

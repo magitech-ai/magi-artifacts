@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed gate: every ADR has a matching OKF decision-record concept.
 
-Consumer: CI and check_all.py. Probe: tests/test_decision_drift_gate.py removes a
+Consumer: CI and check_all.py. Probe: tests/test_gate_scripts.py removes a
 mirror in a temp repo and asserts exit 1, then restores it and asserts exit 0.
 """
 

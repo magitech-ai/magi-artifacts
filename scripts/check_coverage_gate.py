@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed backstop: this repo must declare a 100% line-coverage gate.
 
-Consumer: CI and check_all.py. Probe: tests/test_coverage_gate.py rewrites the
+Consumer: CI and check_all.py. Probe: tests/test_gate_scripts.py rewrites the
 declared value to 99 in a temp copy and asserts exit 1 (counterfactual), then
 restores 100 and asserts exit 0.
 """

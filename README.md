@@ -35,14 +35,14 @@ For Magitech agents the primary installer is our CLI:
 uvx magi-artifacts install --from dist/ --target /path/to/agents-home
 ```
 
-It verifies SHA-256 checksums before copying anything. The published plugin layout is also consumable by external installers unchanged:
+It verifies the SHA-256 of every release file and rejects any file that has no checksum entry before copying anything. The published layout is also consumable by external installers unchanged:
 
 ```bash
-npx skills add magitech-ai/magi-artifacts --skill magi-artifacts
-agentplugins install magitech-ai/magi-artifacts
+npx skills add magitech-ai/magi-artifacts --skill magi-artifacts   # verified end-to-end
+agentplugins install magitech-ai/magi-artifacts                    # expected by layout, not verified
 ```
 
-The repo therefore stays compatible with `npx skills`, `agentplugins` and marketplace consumers while our CLI adds checksum verification and deterministic promotion.
+`npx skills` was executed successfully against this repository. No `agentplugins` CLI was available locally, so that path is claimed only as canonical-layout compatibility, not as a verified install. Our CLI adds checksum verification and deterministic promotion on top of the same layout.
 
 ## CLI
 

@@ -2,7 +2,7 @@
 """Local gate aggregator. Each command is also a standalone CI step.
 
 Consumer: humans before pushing and the pre-commit hook. Probe:
-tests/test_check_all.py asserts every gate script is listed and that a failing
+tests/test_gate_scripts.py asserts every gate script is listed and that a failing
 sub-check produces a non-zero aggregate exit code.
 """
 

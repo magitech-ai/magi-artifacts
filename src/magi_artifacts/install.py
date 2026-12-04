@@ -25,11 +25,23 @@ class InstallResult:
     skills: tuple[str, ...]
 
 
+IGNORED_RELEASE_FILES = frozenset({"checksums.txt", ".magi-artifacts-installed.json"})
+
+
+def _safe_relative(root: Path, value: str, label: str) -> Path:
+    path = Path(value)
+    if path.is_absolute() or ".." in path.parts:
+        raise InstallError(f"unsafe {label}: {value}")
+    return root / path
+
+
 def verify_checksums(dist: Path) -> tuple[str, ...]:
+    """Verify every release file, and reject files that have no checksum entry."""
     checksum_file = dist / "checksums.txt"
     if not checksum_file.is_file():
         return ("missing checksums.txt",)
     problems: list[str] = []
+    listed: set[str] = set()
     for line in checksum_file.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
@@ -41,11 +53,18 @@ def verify_checksums(dist: Path) -> tuple[str, ...]:
         if path.is_absolute() or ".." in path.parts:
             problems.append(f"unsafe checksum path: {relative}")
             continue
+        listed.add(relative)
         candidate = dist / path
         if not candidate.is_file():
             problems.append(f"missing release file: {relative}")
         elif sha256_bytes(candidate.read_bytes()) != digest:
             problems.append(f"checksum mismatch: {relative}")
+
+    for path in sorted(path for path in dist.rglob("*") if path.is_file()):
+        relative = path.relative_to(dist).as_posix()
+        if relative in IGNORED_RELEASE_FILES or relative in listed:
+            continue
+        problems.append(f"unlisted release file: {relative}")
     return tuple(problems)
 
 
@@ -78,7 +97,9 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
         plugin_path = entry.get("plugin_path")
         if not isinstance(artifact_id, str) or not isinstance(plugin_path, str):
             raise InstallError("install map entry is malformed")
-        source = dist / plugin_path
+        if Path(artifact_id).name != artifact_id:
+            raise InstallError(f"unsafe artifact id: {artifact_id}")
+        source = _safe_relative(dist, plugin_path, "plugin path")
         if not source.is_dir():
             raise InstallError(f"missing plugin directory: {plugin_path}")
         shutil.copytree(source, target / "plugins" / artifact_id, dirs_exist_ok=True)
@@ -88,7 +109,9 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
         if not isinstance(skills, list):
             raise InstallError("install map skills is not a list")
         for skill in skills:
-            skill_source = source / "skills" / skill
+            if not isinstance(skill, str) or Path(skill).name != skill:
+                raise InstallError(f"unsafe skill name: {skill}")
+            skill_source = _safe_relative(source / "skills", skill, "skill name")
             if not skill_source.is_dir():
                 raise InstallError(f"missing skill directory: {skill}")
             shutil.copytree(skill_source, target / "skills" / skill, dirs_exist_ok=True)

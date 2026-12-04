@@ -155,3 +155,39 @@ def test_install_missing_skill_dir(repo: Path, tmp_path: Path) -> None:
     refresh_checksums(dist)
     with pytest.raises(InstallError, match="missing skill directory"):
         install(dist, tmp_path / "home")
+
+
+@pytest.mark.parametrize(
+    "relative", ["extra.sh", "plugins/magi-core/adapters/evil.sh", "skills/extra/SKILL.md"]
+)
+def test_unlisted_release_file_is_rejected(repo: Path, tmp_path: Path, relative: str) -> None:
+    dist = make_dist(repo, tmp_path)
+    extra = dist / relative
+    extra.parent.mkdir(parents=True, exist_ok=True)
+    extra.write_text("untrusted payload\n", encoding="utf-8")
+
+    assert verify_checksums(dist) == (f"unlisted release file: {relative}",)
+    with pytest.raises(InstallError, match="unlisted release file"):
+        install(dist, tmp_path / "home")
+
+
+@pytest.mark.parametrize(
+    "field,value,expected",
+    [
+        ("plugin_path", "../outside", "unsafe plugin path"),
+        ("id", "../escape", "unsafe artifact id"),
+        ("skills", ["../escape"], "unsafe skill name"),
+        ("skills", [7], "unsafe skill name"),
+    ],
+)
+def test_install_rejects_traversal(
+    repo: Path, tmp_path: Path, field: str, value: object, expected: str
+) -> None:
+    dist = make_dist(repo, tmp_path)
+    adapter_path = dist / "adapters" / "install-map.json"
+    adapter = json.loads(adapter_path.read_text())
+    adapter["artifacts"][0][field] = value
+    adapter_path.write_text(json.dumps(adapter), encoding="utf-8")
+    refresh_checksums(dist)
+    with pytest.raises(InstallError, match=expected):
+        install(dist, tmp_path / "home")

@@ -6,7 +6,7 @@ Client-extension namespaces use `io.github.magitech-ai.*`. Public WHOIS for `mag
 
 Release integrity is SHA-256 checksums over immutable tags. Signed provenance is deferred: there is no verifier consumer today, so adding signing infrastructure now would be dead weight. A future verifier (for example the harness native-citizen work) can introduce attestation as a schema version bump.
 
-`uvx magi-artifacts` is the primary installer for Magitech agents (`validate`, `release`, `install`). The published layout remains standard Agent Plugins and Agent Skills, so `npx skills`, `agentplugins` and marketplace consumers work without adaptation.
+`uvx magi-artifacts` is the primary installer for Magitech agents (`validate`, `release`, `install`). The published layout remains standard Agent Plugins and Agent Skills, so conformant clients such as `npx skills` work without adaptation. The `npx skills` path was executed end-to-end; `agentplugins` compatibility follows from the canonical layout but no such CLI was available to verify.
 
 Releases are produced by a pure planner plus a thin writer. That means no LLM, no clock, no environment state and no network in the release path; the same catalog and plugin sources must produce byte-identical output, verified by regenerating and diffing committed files in CI.
 

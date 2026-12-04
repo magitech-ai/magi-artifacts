@@ -2,7 +2,7 @@
 """Fail-closed gate: committed generated files equal a fresh deterministic plan.
 
 Consumer: CI and `magi-artifacts validate`. Probe:
-tests/test_generated_fresh_gate.py mutates a generated file in a temp copy and
+tests/test_gate_scripts.py mutates a generated file in a temp copy and
 asserts this gate fails, then restores it and asserts it passes.
 """
 
