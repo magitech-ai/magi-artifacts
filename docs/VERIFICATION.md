@@ -15,6 +15,8 @@ Per the workspace law, every new regression suite was checked by deliberately br
 | `test_install.py` — symlinked `checksums.txt` rejected | Replace `checksums.txt` with a symlink to an external file | `unsafe release entry: checksums.txt` |
 | `test_install.py` — normalized checksum paths | Prefix checksum paths with `./` | Verification still clean; no false `unlisted release file` findings |
 | `test_install.py` — source/target overlap | Install with `--target dist` and with a target inside `dist` | `InstallError: target overlaps the release directory` |
+| `test_install.py` — special files rejected | Add an unlisted FIFO inside a plugin directory | `unsafe release entry`; install aborts before any copy |
+| `test_install.py` — copy failures wrapped | Force `shutil.Error` during copytree | `InstallError: copy failed`, no raw traceback |
 | `test_gate_scripts.py` — coverage floor | Set `--cov-fail-under=99` in a temp config | Gate prints `FAIL: coverage gate — coverage gate 99% is below the 100% floor` and exits 1 |
 | `test_gate_scripts.py` — `.env` gate | Report every path as ignored | An unignored `.env` would pass |
 | `test_template_surface.py` — env ignore rule | Remove `.env` from a temp `.gitignore` | Gate reports the secret file as NOT ignored |

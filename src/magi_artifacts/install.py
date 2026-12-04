@@ -73,7 +73,10 @@ def verify_checksums(dist: Path) -> tuple[str, ...]:
         if path.is_symlink():
             problems.append(f"unsafe release entry: {relative}")
             continue
+        if path.is_dir():
+            continue
         if not path.is_file():
+            problems.append(f"unsafe release entry: {relative}")
             continue
         if relative not in listed:
             problems.append(f"unlisted release file: {relative}")
@@ -122,7 +125,12 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
         source = _safe_relative(dist, plugin_path, "plugin path")
         if not source.is_dir():
             raise InstallError(f"missing plugin directory: {plugin_path}")
-        shutil.copytree(source, target / "plugins" / artifact_id, dirs_exist_ok=True, symlinks=True)
+        try:
+            shutil.copytree(
+                source, target / "plugins" / artifact_id, dirs_exist_ok=True, symlinks=True
+            )
+        except shutil.Error as exc:
+            raise InstallError(f"copy failed: {exc}") from exc
         installed_plugins.append(artifact_id)
 
         skills = entry.get("skills", [])
@@ -134,9 +142,12 @@ def install(dist: Path, target: Path, plugin: str | None = None) -> InstallResul
             skill_source = _safe_relative(source / "skills", skill, "skill name")
             if not skill_source.is_dir():
                 raise InstallError(f"missing skill directory: {skill}")
-            shutil.copytree(
-                skill_source, target / "skills" / skill, dirs_exist_ok=True, symlinks=True
-            )
+            try:
+                shutil.copytree(
+                    skill_source, target / "skills" / skill, dirs_exist_ok=True, symlinks=True
+                )
+            except shutil.Error as exc:
+                raise InstallError(f"copy failed: {exc}") from exc
             installed_skills.append(skill)
 
     checksums = dist / "checksums.txt"

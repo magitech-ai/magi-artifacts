@@ -260,3 +260,55 @@ def test_safe_relative_resolves_intermediate_symlink(tmp_path: Path) -> None:
     (root / "link").symlink_to(outside, target_is_directory=True)
     with pytest.raises(InstallError, match="escapes the release tree"):
         _safe_relative(root, "link/payload.txt", "plugin path")
+
+
+def test_special_file_is_rejected(repo: Path, tmp_path: Path) -> None:
+    import os
+
+    dist = make_dist(repo, tmp_path)
+    pipe = dist / "plugins" / "magi-core" / "pipe"
+    os.mkfifo(pipe)
+
+    assert verify_checksums(dist) == ("unsafe release entry: plugins/magi-core/pipe",)
+    with pytest.raises(InstallError, match="unsafe release entry"):
+        install(dist, tmp_path / "home")
+
+
+def test_copy_error_is_wrapped(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import shutil
+
+    import magi_artifacts.install as installer
+
+    dist = make_dist(repo, tmp_path)
+
+    def fail(*args, **kwargs):
+        raise shutil.Error("simulated copy failure")
+
+    monkeypatch.setattr(installer.shutil, "copytree", fail)
+    with pytest.raises(InstallError, match="copy failed"):
+        install(dist, tmp_path / "home")
+
+
+def test_skill_copy_error_is_wrapped(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil
+
+    import magi_artifacts.install as installer
+
+    dist = make_dist(repo, tmp_path)
+    real_copytree = installer.shutil.copytree
+
+    def fail_only_skill_copy(*args, **kwargs):
+        dst = args[1] if len(args) > 1 else kwargs.get("dst")
+        if (
+            dst is not None
+            and str(dst).endswith("/skills/artifact-promotion")
+            and "/plugins/" not in str(dst)
+        ):
+            raise shutil.Error("simulated skill copy failure")
+        return real_copytree(*args, **kwargs)
+
+    monkeypatch.setattr(installer.shutil, "copytree", fail_only_skill_copy)
+    with pytest.raises(InstallError, match="copy failed"):
+        install(dist, tmp_path / "home")
